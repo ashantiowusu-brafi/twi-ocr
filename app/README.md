@@ -35,7 +35,7 @@ The l → i fix for Modern Twi uses `data/twi_ghananlp.txt`, made by `python dow
    - *Fix common misreadings (Modern Twi)* turns on the word fixes. In Twi lines it fixes l read for i, using the GhanaNLP word list. In English lines (the book's italic translations) it fixes clear mistakes instead: a capital *Is/It* in mid-sentence, "!" read for l (wil! → will), and ɔ or ɛ inside an English word (ɔver → over). Doubled punctuation such as ";:" is flagged, not changed.
    - *Modern-spelling copy (Basel 1879)* saves a `.modern.txt` next to each page.
    - *Faster reading (beta)* reads about twice as fast with a smaller copy of the model (see below).
-   - *Book layout:* choose *Proverbs* for a book such as Bu Me Bɛ. The results then get an **Entries** tab, and *Save all pages* also writes `name_entries.csv`, a table of every entry (see below). *Plain text* gives the page text only.
+   - *Book layout:* choose *Proverbs* for a book such as Bu Me Bɛ. The results then get an **Entries** tab, and *Save all pages* also writes `name_entries.xlsx`, a table of every entry (see below). *Save page* writes that page's entries too, as `name_017_entries.xlsx`. Next to the file name you can choose **Entries table: Excel (.xlsx)**, **CSV (.csv)** or **Don't save a table**; the same choice is in the **Files** panel on the results page. *Plain text* gives the page text only.
    - *Save text to* sets the folder. *File name* and *starting at* set how the pages are named: `name_001.txt`, `name_002.txt`, … The name starts as the PDF's name. Use *starting at* when the PDF begins partway through a book, for example 17 if its first page is page 17. Files are numbered by their page in the PDF, so reading only odd pages saves `name_001`, `name_003`, …
 
 Press **Start reading**. The progress window shows how many pages are done and about how long is left. **Cancel** stops and keeps the pages already read.
@@ -104,7 +104,7 @@ Settings are saved in `%APPDATA%\Twi OCR\settings.json`, and text by default in 
 | `bundle_tesseract_mac.py` | Copies Tesseract and its libraries into one folder for the Mac app (run by `build_mac.sh`). |
 | `build_windows.ps1`, `requirements-windows.txt` | Build the Windows app folder and `Twi-OCR-Windows.zip`, with Tesseract inside; run by `.github/workflows/build-windows.yml`. |
 
-Settings (Tesseract location, output folder, options) are saved in `~/Library/Application Support/Twi OCR/settings.json` on a Mac. Text is saved by default to `~/Documents/Twi OCR/<file name>/`, one `.txt` per page, plus `.modern.txt` for Basel Twi 1879, plus `<file name>_entries.csv` with the Proverbs layout.
+Settings (Tesseract location, output folder, options) are saved in `~/Library/Application Support/Twi OCR/settings.json` on a Mac. Text is saved by default to `~/Documents/Twi OCR/<file name>/`, one `.txt` per page, plus `.modern.txt` for Basel Twi 1879, plus `<file name>_entries.xlsx` (or `.csv`) with the Proverbs layout.
 
 ## How Entries sorts a page
 

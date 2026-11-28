@@ -77,6 +77,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 #name-pop input { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 #name-pop .example { font-size: 13px; color: var(--soft); line-height: 1.5; }
 #name-pop code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--ink); }
+.table-choice.hidden { display: none !important; }
 .pane-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #fix-head { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; margin: -12px -14px 2px; padding: 8px 10px 8px 14px;
   border-bottom: 1px solid #F0F0F2; background: #FAFAFB; border-radius: 10px 10px 0 0; position: sticky; top: -12px; z-index: 1; }
@@ -288,6 +289,8 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
           <input class="inline-input" id="main-name" style="width: 150px" spellcheck="false" placeholder="name of the PDF"></label>
         <label style="display: flex; align-items: center; gap: 8px" title="The number the first page gets, for example 17 if the PDF starts on page 17 of the book.">starting at
           <input class="inline-input" id="main-start" type="number" min="0" step="1" style="width: 66px"></label>
+        <label class="table-choice hidden" style="display: flex; align-items: center; gap: 8px" title="With the Proverbs layout, saving also writes a table of the entries: every page's with Save all, that page's with Save page.">Entries table:
+          <select class="inline-input table-format" id="main-table" style="padding: 5px 6px"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="none">Don't save a table</option></select></label>
       </div>
     </div>
   </section>
@@ -356,6 +359,8 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
       <div style="font-weight: 600">File names</div>
       <label style="display: flex; align-items: center; gap: 10px">Name <input id="file-name" style="flex: 1" spellcheck="false"></label>
       <label style="display: flex; align-items: center; gap: 10px">Number the pages from <input id="file-start" type="number" min="0" step="1" style="width: 80px"></label>
+      <label class="table-choice hidden" style="display: flex; align-items: center; gap: 10px">Entries table
+        <select class="table-format" id="file-table" style="font: inherit; font-size: 14px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #FFFFFF"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="none">Don't save a table</option></select></label>
       <div class="example" id="name-example"></div>
       <div style="display: flex; justify-content: flex-end"><button class="btn small" id="name-done">Done</button></div>
     </div>
@@ -460,6 +465,7 @@ async function refresh() {
   $("#opt-fix").checked = s.settings.fix_il; $("#opt-modern").checked = s.settings.modern_copy;
   $("#opt-fast").checked = s.settings.fast !== false;
   $("#layout").value = s.settings.layout || "plain";
+  syncTableChoice();
   $("#out-path").textContent = s.settings.output;
   if (!s.tesseract) { showBanner("Tesseract was not found. Install Tesseract 5, or open Settings and choose where it is."); $("#settings").classList.remove("hidden"); }
   else showBanner("");
@@ -564,6 +570,12 @@ async function showResults(index) {
   showTab($("#tab-text").dataset.tab);
 }
 // For a book with a layout (Proverbs), the "Text" tab is the Entries view.
+function syncTableChoice() {   // The entries-table format, shown only with a book layout.
+  const on = (state.settings.layout || "plain") !== "plain";
+  document.querySelectorAll(".table-choice").forEach((el) => el.classList.toggle("hidden", !on));
+  const fmt = ["csv", "none"].includes(state.settings.table_format) ? state.settings.table_format : "xlsx";
+  document.querySelectorAll(".table-format").forEach((el) => { el.value = fmt; });
+}
 function setTextTab() {
   const entries = (state.settings.layout || "plain") !== "plain";
   $("#tab-text").dataset.tab = entries ? "entries" : "text";
@@ -840,7 +852,11 @@ function showNames() {
   $("#name-short").textContent = `${fileStem(0)}…`;
   const extra = state.oldStyle && state.settings.modern_copy !== false ? ` (and <code>${fileStem(0)}.modern.txt</code>)` : "";
   $("#name-example").innerHTML = `Pages are saved as <code>${fileStem(0)}.txt</code>${extra}, <code>${fileStem(1)}.txt</code>, … ` +
-    `<code>${fileStem(state.count - 1)}.txt</code>.<br>This page: <code>${fileStem(state.index)}.txt</code><br>` +
+    `<code>${fileStem(state.count - 1)}.txt</code>.` +
+    ((state.settings.layout || "plain") !== "plain" && state.settings.table_format !== "none"
+      ? ` The entries table: <code>${state.fileName}_entries.${state.settings.table_format === "csv" ? "csv" : "xlsx"}</code> with Save all, ` +
+        `<code>${fileStem(state.index)}_entries.${state.settings.table_format === "csv" ? "csv" : "xlsx"}</code> with Save page.` : "") +
+    `<br>This page: <code>${fileStem(state.index)}.txt</code><br>` +
     `Folder: ${String(state.settings.output).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}/${state.fileName}`;
 }
 
@@ -1178,10 +1194,14 @@ window.addEventListener("pywebviewready", async () => {
   confirmBox.addEventListener("keydown", (e) => { if (e.key === "Escape") closeConfirm(); });
   // Book layout and Entries
   $("#layout").addEventListener("change", async (e) => {
-    await api.set_layout(e.target.value); state.settings.layout = e.target.value;
+    await api.set_layout(e.target.value); state.settings.layout = e.target.value; syncTableChoice();
     setTextTab();
     if (state.count && !$("#results").classList.contains("hidden")) { await keepEdits(); showTab($("#tab-text").dataset.tab); }
   });
+  document.querySelectorAll(".table-format").forEach((sel) => sel.addEventListener("change", async () => {
+    state.settings.table_format = sel.value; await api.set_table_format(sel.value);
+    syncTableChoice(); if (state.count) showNames();
+  }));
   $("#ent-table-btn").addEventListener("click", async () => {
     ent.view = "table";
     ent.preview = entChanged() ? await api.preview_entries(state.index, ent.labels) : null;   // The table as it will be.
@@ -1267,7 +1287,7 @@ window.addEventListener("pywebviewready", async () => {
     await keepEdits();
     const r = await api.save(index, state.fileName, state.fileStart);
     if (index === null) state.dirty = false;
-    const what = index === null ? `${r.files} files` : r.first + (r.files > 1 ? " and its modern copy" : "");
+    const what = index === null ? `${r.files} files` : (r.written || [r.first]).join(", ");
     $("#saved").innerHTML = `Saved ${what} · <a href="#" id="reveal">${state.mac ? "Show in Finder" : "Show in folder"}</a>`;
     $("#reveal").addEventListener("click", (e) => { e.preventDefault(); api.reveal(r.folder); });
   };

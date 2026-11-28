@@ -103,7 +103,7 @@ SPELLINGS = {
 def load_settings() -> dict:
     """Return saved settings, or the defaults on first run."""
     settings = {"tesseract": "", "output": str(DEFAULT_OUTPUT), "fix_il": True, "modern_copy": True, "fast": True,
-                "layout": "plain"}
+                "layout": "plain", "table_format": "xlsx"}
     try:
         settings.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except (OSError, ValueError):
@@ -356,6 +356,80 @@ def apply_word_fixes(text: str, fixes: list[dict], pairs: dict[str, str]) -> tup
     moved = [{**f, "start": shift(f["start"]), "end": shift(f["end"])} for f in fixes
              if not any(s0 < f["end"] and f["start"] < e0 for s0, e0, _ in spans)]
     return "".join(out), sorted(moved + added, key=lambda f: f["start"]), len(added)
+
+
+def write_xlsx(path: Path, rows: list[list], widths: list[int], sheet: str = "Entries") -> None:
+    """A small Excel workbook without extra packages: one sheet, a bold header row that stays
+    in view, wrapped text, set column widths. Text is stored as typed, so ɛ and ɔ are kept."""
+    import zipfile
+    from xml.sax.saxutils import escape
+
+    def col(n: int) -> str:
+        s = ""
+        while n:
+            n, r = divmod(n - 1, 26)
+            s = chr(65 + r) + s
+        return s
+
+    def cell(ref: str, value, style: int) -> str:
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return f'<c r="{ref}" s="{style}"><v>{value}</v></c>'
+        text = escape(str(value)).replace("\n", "&#10;")
+        text = "".join(ch for ch in text if ch in "\t\n\r" or ord(ch) >= 32)   # XML cannot hold control characters
+        return f'<c r="{ref}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{text}</t></is></c>'
+
+    body = []
+    for r, row in enumerate(rows, 1):
+        cells = "".join(cell(f"{col(c)}{r}", v, 1 if r == 1 else 2) for c, v in enumerate(row, 1) if v not in ("", None))
+        body.append(f'<row r="{r}">{cells}</row>')
+    cols = "".join(f'<col min="{i}" max="{i}" width="{w}" customWidth="1"/>' for i, w in enumerate(widths, 1))
+    last = f"{col(len(widths))}{max(1, len(rows))}"
+    sheet_xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                 '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                 '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+                 '</sheetView></sheetViews>'
+                 f'<cols>{cols}</cols><sheetData>{"".join(body)}</sheetData>'
+                 f'<autoFilter ref="A1:{last}"/></worksheet>')
+    styles = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+              '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+              '<fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>'
+              '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+              '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+              '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+              '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+              '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>'
+              '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+              '</styleSheet>')
+    files = {
+        "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            '</Types>',
+        "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            '</Relationships>',
+        "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            f'<sheets><sheet name="{escape(sheet)}" sheetId="1" r:id="rId1"/></sheets>'
+            '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'
+            f'{escape(sheet)}!$A$1:${col(len(widths))}${max(1, len(rows))}</definedName></definedNames></workbook>',
+        "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            '</Relationships>',
+        "xl/worksheets/sheet1.xml": sheet_xml,
+        "xl/styles.xml": styles,
+    }
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
 
 
 class Api:
@@ -637,6 +711,10 @@ class Api:
         labels = [mine.get(line, lab) for line, lab in zip(lines, labels)]
         return lines, labels, structure.build_entries(lines, labels, sorter.layout)
 
+    def set_table_format(self, fmt: str) -> None:
+        self._settings["table_format"] = fmt if fmt in ("csv", "none") else "xlsx"
+        save_settings(self._settings)
+
     def set_layout(self, layout: str) -> None:
         self._settings["layout"] = layout if layout in structure.LAYOUTS else "plain"
         save_settings(self._settings)
@@ -760,31 +838,39 @@ class Api:
         save_taught(taught)
         return {"ok": True}
 
-    def _save_entries(self, out: Path, name: str, start: int) -> str:
-        """Write every page's entries to one CSV (opens in Excel, Numbers, Google Sheets)."""
+    def _save_entries(self, out: Path, name: str, start: int, only: int | None = None) -> str:
+        """Write the entries to one table, Excel (.xlsx) or CSV as chosen: every page's, or
+        with ``only``, one page's (``name`` is then that page's file name, such as book_017)."""
         import csv
         sorter = self._sorter()
         spec = structure.LAYOUTS[sorter.layout]
         per_page = []
         for i, page in enumerate(self._pages):
+            if only is not None and i != only:
+                continue
             entries = self._page_entries(i)[2]
             for e in entries:
                 e["page"] = start + page.get("seq", i + 1) - 1
             per_page.append(entries)
         rows = structure.merge_pages(per_page, sorter.layout)
-        path = out / f"{name}_entries.csv"
-        with path.open("w", encoding="utf-8-sig", newline="") as f:   # utf-8-sig: Excel shows ɛ and ɔ.
-            w = csv.writer(f)
-            w.writerow(["Page", "No.", spec["names"][structure.PROVERB], spec["names"][structure.TRANSLATION],
-                        spec["names"][structure.EXPLANATION], "To check"])
-            for e in rows:
-                check = [f"no {spec['names'][m].lower()}" for m in e["missing"]]
-                if e.get("out_of_order"):
-                    check.append("number out of order")
-                if e.get("continued"):
-                    check.append("starts before the first page read")
-                w.writerow([e.get("page", ""), e["number"], e[structure.PROVERB], e[structure.TRANSLATION],
-                            e[structure.EXPLANATION], "; ".join(check)])
+        table = [["Page", "No.", spec["names"][structure.PROVERB], spec["names"][structure.TRANSLATION],
+                  spec["names"][structure.EXPLANATION], "To check"]]
+        for e in rows:
+            check = [f"no {spec['names'][m].lower()}" for m in e["missing"]]
+            if e.get("out_of_order"):
+                check.append("number out of order")
+            if e.get("continued"):
+                check.append("starts on the page before" if only is not None else "starts before the first page read")
+            number = int(e["number"]) if str(e["number"]).isdigit() else e["number"]
+            table.append([e.get("page", ""), number, e[structure.PROVERB], e[structure.TRANSLATION],
+                          e[structure.EXPLANATION], "; ".join(check)])
+        if self._settings.get("table_format", "xlsx") == "csv":
+            path = out / f"{name}_entries.csv"
+            with path.open("w", encoding="utf-8-sig", newline="") as f:   # utf-8-sig: Excel shows ɛ and ɔ.
+                csv.writer(f).writerows(table)
+        else:
+            path = out / f"{name}_entries.xlsx"
+            write_xlsx(path, table, [7, 7, 45, 45, 55, 28])
         return path.name
 
     def default_name(self) -> str:
@@ -797,7 +883,8 @@ class Api:
         Each file is numbered by its page in the PDF, counted from ``start``, so
         reading only odd pages saves name_001, name_003, ... It goes in a folder called
         ``name`` inside the output folder. A Basel Twi 1879 page also gets name_001.modern.txt.
-        With a book layout such as Proverbs, Save all also writes name_entries.csv.
+        With a book layout such as Proverbs, Save all also writes name_entries.xlsx (or .csv),
+        and saving one page writes that page's table, name_017_entries.xlsx.
         """
         name = clean_name(name) or self.default_name()
         start = max(0, int(start or 0))
@@ -815,9 +902,12 @@ class Api:
             if page["modern"] is not None and self._settings.get("modern_copy", True):
                 (out / f"{stem}.modern.txt").write_text(page["modern"], encoding="utf-8")
                 written.append(f"{stem}.modern.txt")
-        if index is None and self._sorter() is not None:
-            written.append(self._save_entries(out, name, start))
-        return {"folder": str(out), "files": len(written), "first": written[0] if written else ""}
+        if self._sorter() is not None and self._settings.get("table_format", "xlsx") != "none":
+            if index is None:
+                written.append(self._save_entries(out, name, start))
+            else:   # Save page: that page's entries too, as name_017_entries.xlsx.
+                written.append(self._save_entries(out, stem, start, only=index))
+        return {"folder": str(out), "files": len(written), "first": written[0] if written else "", "written": written}
 
     def reveal(self, folder: str) -> None:
         """Open the folder in Finder (Mac) or File Explorer (Windows)."""
