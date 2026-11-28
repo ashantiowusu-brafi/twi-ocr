@@ -121,9 +121,9 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
 /* Find bar. Matches are drawn on a layer behind the (transparent) text box. */
 .find { display: flex; align-items: center; gap: 6px; }
 .find input.bad { border-color: #DC2626; background: #FEF2F2; }
-.find input { flex: 1; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-.find .count { font-size: 12px; color: var(--soft); min-width: 74px; text-align: right; }
-.find button { min-width: 30px; height: 30px; padding: 0 6px; }
+.find input { flex: 1; min-width: 0; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.find .count { font-size: 12px; color: var(--soft); min-width: 56px; white-space: nowrap; text-align: right; }
+.find button { flex: none; min-width: 30px; height: 30px; padding: 0 6px; }
 .text-wrap { position: relative; flex: 1; min-height: 0; display: flex; background: #FFFFFF; border-radius: 6px; }
 .text-wrap textarea { background: transparent; position: relative; z-index: 1; }
 #text-hl { position: absolute; inset: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: transparent;
@@ -152,10 +152,17 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
 .entry .ef .dot { flex: none; position: relative; top: -1px; }
 .entry .ef.twi { font-family: "Charis Twi", "Charis SIL", "Noto Serif", serif; font-size: 16.5px; margin-top: 0; }
 .entry .ef.explanation { color: #3F3F46; }
+.entry .ef-box { position: relative; flex: 1; min-width: 0; display: flex; margin: -3px 0 -3px -6px; }
 .entry .ef textarea { flex: 1; min-width: 0; font: inherit; color: inherit; line-height: inherit; resize: none; overflow: hidden;
-  border: 1px solid transparent; border-radius: 5px; padding: 2px 5px; margin: -3px 0 -3px -6px; background: transparent; }
+  border: 1px solid transparent; border-radius: 5px; padding: 2px 5px; background: transparent; position: relative; z-index: 1; }
+.entry .ef-hl { position: absolute; inset: 0; padding: 3px 6px; white-space: pre-wrap; overflow-wrap: break-word; color: transparent;
+  pointer-events: none; border-radius: 5px; }
+.entry .ef-hl mark, .sort-text mark { background: #FDE68A; color: transparent; border-radius: 2px; }
+.sort-text mark { color: inherit; }
+.entry .ef-hl mark.current, .sort-text mark.current { background: #FB923C; }
 .entry .ef textarea:hover { border-color: #E4E4E7; }
-.entry .ef textarea:focus { outline: none; border-color: var(--blue); background: #FFFFFF; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+.entry .ef textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+.entry .ef-box:focus-within .ef-hl { background: #FFFFFF; }
 .entry .ef textarea::placeholder { color: #B45309; font-size: 12.5px; }
 .entry .ef textarea[readonly] { cursor: default; }
 .entry .num { cursor: pointer; }
@@ -588,7 +595,7 @@ function showTab(tab) {
   [".text-wrap", "#text-hint"].forEach((q) => $(q).classList.toggle("hidden", entries));
   $("#entries").classList.toggle("hidden", !entries);
   if (entries) {
-    closeFind(); clearSpot();
+    closeFind(true); clearSpot();
     $("#text").value = state.page.text || "";
     showChars(state.oldStyle ? "basel1879" : "modern"); renderFixes(); loadEntries();
     return;
@@ -692,13 +699,30 @@ function insertText(chars) {
 const finder = { open: false, matches: [], current: -1, length: 0 };
 function escapeHtml(t) { return t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
 function openFind() {
-  if (state.tab === "entries") return;
+  if (state.tab === "entries") {
+    finder.open = true; $("#find").classList.remove("hidden");
+    const box = document.activeElement, picked = box && box.tagName === "TEXTAREA" ? box.value.slice(box.selectionStart, box.selectionEnd) : "";
+    if (picked && !picked.includes("\n")) $("#find-q").value = picked;
+    $("#find-q").focus(); $("#find-q").select(); runFind();
+    return;
+  }
   finder.open = true; $("#find").classList.remove("hidden");
   const ta = $("#text"), picked = ta.value.slice(ta.selectionStart, ta.selectionEnd);
   if (picked && !picked.includes("\n")) $("#find-q").value = picked;   // Search for the selected text.
   $("#find-q").focus(); $("#find-q").select(); runFind();
 }
-function closeFind() {
+function closeFind(quiet) {
+  if (state.tab === "entries") {
+    const m = finder.matches[finder.current], targets = findTargets();
+    finder.open = false; $("#find").classList.add("hidden"); finder.matches = [];
+    drawFindEntries(false);
+    if (!quiet && m) {   // Leave the cursor on the match, ready to correct it.
+      const el = targets[m.k];
+      if (el && el.tagName === "TEXTAREA") { el.focus(); el.setSelectionRange(m.start, m.start + finder.length); }
+      else if (el) el.closest(".sort-line")?.focus();
+    }
+    return;
+  }
   finder.open = false; $("#find").classList.add("hidden"); $("#text-hl").innerHTML = "";
   const ta = $("#text"), m = finder.matches[finder.current];
   ta.focus(); if (m !== undefined) ta.setSelectionRange(m, m + finder.length);   // Cursor on the match.
@@ -706,6 +730,7 @@ function closeFind() {
 }
 function runFind(keepPlace) {
   if (!finder.open) return;
+  if (state.tab === "entries") { runFindEntries(keepPlace); return; }
   const ta = $("#text"), query = $("#find-q").value.normalize("NFC").toLowerCase(), text = ta.value.toLowerCase();
   const old = finder.matches[finder.current];
   finder.matches = []; finder.length = query.length;
@@ -719,7 +744,50 @@ function stepFind(dir) {
   const n = finder.matches.length; if (!n) return;
   finder.current = (finder.current + dir + n) % n; drawFind(true);
 }
+// Find in the Text (Entries) view: the entry fields, or the lines in Sort lines.
+function findTargets() {
+  return [...$("#ent-body").querySelectorAll(ent.view === "table" ? "textarea" : ".sort-text")];
+}
+function targetText(el) {
+  return el.tagName === "TEXTAREA" ? el.value : ent.data.lines[+el.closest(".sort-line").dataset.line];
+}
+function runFindEntries(keepPlace) {
+  const query = $("#find-q").value.normalize("NFC").toLowerCase(), old = finder.matches[finder.current];
+  finder.matches = []; finder.length = query.length;
+  if (query) findTargets().forEach((el, k) => {
+    const t = targetText(el).normalize("NFC").toLowerCase();
+    for (let i = t.indexOf(query); i !== -1; i = t.indexOf(query, i + query.length)) finder.matches.push({ k, start: i });
+  });
+  let cur = 0;
+  if (keepPlace && old) {
+    const again = finder.matches.findIndex((m) => m.k > old.k || (m.k === old.k && m.start >= old.start));
+    cur = again === -1 ? 0 : again;
+  }
+  finder.current = finder.matches.length ? cur : -1;
+  drawFindEntries(!keepPlace);
+}
+function drawFindEntries(scroll) {
+  const targets = findTargets(), len = finder.length;
+  targets.forEach((el, k) => {
+    const t = targetText(el), mine = finder.open ? finder.matches.filter((m) => m.k === k) : [];
+    let html = "", at = 0;
+    mine.forEach((m) => {
+      const current = finder.matches[finder.current] === m;
+      html += escapeHtml(t.slice(at, m.start)) + `<mark${current ? ' class="current"' : ""}>${escapeHtml(t.slice(m.start, m.start + len))}</mark>`;
+      at = m.start + len;
+    });
+    html += escapeHtml(t.slice(at));
+    if (el.tagName === "TEXTAREA") el.parentElement.querySelector(".ef-hl").innerHTML = mine.length ? html + " " : "";
+    else el.innerHTML = html;
+  });
+  const n = finder.matches.length;
+  $("#find-count").textContent = !$("#find-q").value ? "" : n ? `${finder.current + 1} of ${n}` : "No matches";
+  $("#find-q").classList.toggle("bad", !!$("#find-q").value && !n);
+  const m = finder.matches[finder.current];
+  if (m && scroll !== false) (targets[m.k].closest(".entry") || targets[m.k].closest(".sort-line")).scrollIntoView({ block: "center" });
+}
 function drawFind(scroll) {
+  if (state.tab === "entries") { drawFindEntries(scroll); return; }
   const ta = $("#text"), hl = $("#text-hl"), text = ta.value, len = finder.length;
   let html = "", at = 0;
   finder.matches.forEach((m, k) => {
@@ -900,6 +968,7 @@ function renderEntries() {
     (ent.view === "sort" ? ` <b style="color: var(--soft)">${LAB_KEYS[l]}</b>` : "") + "</span>").join("<span style='width: 6px'></span>");
   $("#ent-legend").classList.toggle("hidden", ent.view === "table");
   if (ent.view === "table") renderEntryTable(); else renderSortLines();
+  if (finder.open) runFind(true);
 }
 function renderEntryTable() {
   const d = ent.data;
@@ -910,9 +979,9 @@ function renderEntryTable() {
     const locked = !!ent.preview;   // Line changes not taught yet: teach or undo them first.
     const field = (e, k, lab, cls) => (!e[lab] && e.continued) ? "" :
       `<div class="ef ${cls}"><span class="dot lab-${lab}" title="${escapeHtml(entLabel(lab))}"></span>
-        <textarea rows="1" spellcheck="${lab === "proverb" ? "false" : "true"}" data-k="${k}" data-field="${lab}" ${locked ? "readonly" : ""}
+        <span class="ef-box"><span class="ef-hl" aria-hidden="true"></span><textarea rows="1" spellcheck="${lab === "proverb" ? "false" : "true"}" data-k="${k}" data-field="${lab}" ${locked ? "readonly" : ""}
           aria-label="${escapeHtml(entLabel(lab))}${e.number ? " " + escapeHtml(e.number) : ""}"
-          placeholder="No ${escapeHtml(entLabel(lab).toLowerCase())} found. Type it here">${escapeHtml(e[lab])}</textarea></div>`;
+          placeholder="No ${escapeHtml(entLabel(lab).toLowerCase())} found. Type it here">${escapeHtml(e[lab])}</textarea></span></div>`;
     $("#ent-body").innerHTML = rows.map((e, k) => `<div class="entry${e.missing.length || e.out_of_order ? " check" : ""}" data-row="${k}">
         <div class="num" data-row="${k}" title="Show this entry's lines in Sort lines">${e.continued ? "↑ cont." : escapeHtml(e.number) || "–"}</div>
         <div>${field(e, k, "proverb", "twi")}${field(e, k, "translation", "translation")}${field(e, k, "explanation", "explanation")}</div>
@@ -923,7 +992,7 @@ function renderEntryTable() {
     }));
     $("#ent-body").querySelectorAll("textarea").forEach((box) => {
       box.dataset.was = box.value; grow(box);
-      box.addEventListener("input", () => grow(box));
+      box.addEventListener("input", () => { grow(box); runFind(true); });
       box.addEventListener("focus", () => { ent.box = box; });
       box.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); box.blur(); }

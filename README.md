@@ -17,7 +17,13 @@ The two images below show each model at work: `twi` on a page of a modern storyb
 
 Model v5 (November 2026) was trained further on English lines in italic and sans-serif type, because *Bu Me Bɛ* prints its English translations that way. Its Twi scores are as good as v4's, and on the 14 test pages it made about 20% fewer non-word errors in the English (an estimate from error counts; an exact English score needs proofread pages). Full results for every model version are in [`eval/bu_me_be_results.md`](eval/bu_me_be_results.md) (Bu Me Bɛ) and [`eval/christaller_1879/results.md`](eval/christaller_1879/results.md) (1879), and a write-up of the findings for both books is in [`docs/WRITEUP.md`](docs/WRITEUP.md).
 
-## Quick start
+## Download the app
+
+The Twi OCR app reads PDFs and page images on your own computer, works offline, and includes Tesseract and both models. Download it for Mac (Apple Silicon or Intel) or Windows from the [latest release](https://github.com/ashantiowusu-brafi/twi-ocr/releases/latest). The app is unsigned.
+
+In the app: choose the spelling (Modern Twi or Basel Twi 1879), open a PDF or images, and press **Start reading**. On the results page you can correct the text next to the scan and save one `.txt` file per page. For a book of proverbs, choose **Book layout → Proverbs**: each page is shown as entries (proverb, English translation, explanation) that you can correct, and **Save all** also writes a table of every entry (CSV). How to use it, and how to build it yourself: [app/README.md](app/README.md).
+
+## Quick start (for developers)
 
 1. Install [Tesseract 5](https://tesseract-ocr.github.io/tessdoc/Installation.html) (macOS: `brew install tesseract`) and the Python packages: `pip install -r requirements.txt`
 2. Download `twi.traineddata` from the [latest release](https://github.com/ashantiowusu-brafi/twi-ocr/releases) or [Hugging Face](https://huggingface.co/ashantiowusu-brafi/twi-ocr) into `models/`.
