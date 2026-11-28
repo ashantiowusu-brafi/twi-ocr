@@ -316,6 +316,79 @@ def _drop_outer_brackets(text: str) -> str:
     return t
 
 
+def _bracket_wrap(joined: str) -> dict:
+    """Which brackets _drop_outer_brackets took off, so an edited explanation gets them back."""
+    t = joined.strip()
+    opened = t.startswith("(")
+    inner = t[1:] if opened else t
+    m = re.search(r"\)\s*([.,;:]?)\s*$", inner)
+    closed = bool(m and inner.count(")") > inner.count("("))
+    return {"open": opened, "close": closed, "punct": m.group(1) if closed else ""}
+
+
+def rewrite_field(text: str, entry: dict, field: str, new: str) -> tuple[str, str | None]:
+    """Put an edited entry field back into the page text.
+
+    The field's lines are replaced by one line holding the new text; the proverb keeps its
+    printed number ("212. ") and the explanation its brackets. A field with no lines yet is
+    added after the entry's earlier parts. Returns (new page text, the new line or None).
+    """
+    new = " ".join(new.split())
+    raw = text.splitlines()
+    where = [i for i, l in enumerate(raw) if l.strip()]          # page_lines index -> raw line index
+    lines = [raw[i].strip() for i in where]
+    own = entry["field_lines"][field]
+    if new:
+        if field == PROVERB and own:
+            m = NUMBER.match(lines[own[0]])
+            if m:
+                new = m.group(0) + new
+        elif field == PROVERB and entry.get("number"):
+            new = f"{entry['number']}. " + new
+        if field == EXPLANATION:
+            wrap = entry.get("wrap") or {"open": True, "close": True, "punct": "."}
+            if not own:
+                wrap = {"open": True, "close": True, "punct": "."}   # How the book prints a new explanation.
+            if wrap["open"] and not new.startswith("("):
+                new = "(" + new
+            if wrap["close"] and not new.rstrip(".,;:").endswith(")"):
+                p = wrap["punct"]
+                new = (new[:-len(p)].rstrip() + ")" + p) if p and new.endswith(p) else new + ")" + p
+    if own:
+        first = where[own[0]]
+        drop = {where[k] for k in own[1:]}
+        if new:
+            raw[first] = new
+        else:
+            drop.add(first)
+        raw = [l for i, l in enumerate(raw) if i not in drop]
+    elif new:
+        order = [PROVERB, TRANSLATION, EXPLANATION]
+        before = [k for f in order[:order.index(field)] for k in entry["field_lines"][f]]
+        after = [k for f in order[order.index(field) + 1:] for k in entry["field_lines"][f]]
+        if before:
+            raw.insert(where[max(before)] + 1, new)
+        elif after:
+            raw.insert(where[min(after)], new)
+        else:
+            raw.append(new)
+    return "\n".join(raw) + ("\n" if text.endswith("\n") else ""), (new or None)
+
+
+def move_line(text: str, frm: int, to: int) -> str:
+    """Move line `frm` (counting only lines that are not blank) to position `to`.
+    Blank lines stay where they are, so the page keeps its spacing."""
+    raw = text.splitlines()
+    where = [i for i, l in enumerate(raw) if l.strip()]
+    lines = [raw[i] for i in where]
+    if not (0 <= frm < len(lines) and 0 <= to < len(lines)) or frm == to:
+        return text
+    lines.insert(to, lines.pop(frm))
+    for slot, line in zip(where, lines):
+        raw[slot] = line
+    return "\n".join(raw) + ("\n" if text.endswith("\n") else "")
+
+
 def build_entries(lines: list[str], labels: list[str], layout: str = "proverbs") -> list[dict]:
     """Group labelled lines into entries.
 
@@ -332,6 +405,7 @@ def build_entries(lines: list[str], labels: list[str], layout: str = "proverbs")
         starts_new = lab == PROVERB and (NUMBER.match(line) or prev != PROVERB)
         if current is None or starts_new or (lab == PROVERB and current["parts"][EXPLANATION]):
             current = {"number": "", "parts": {PROVERB: [], TRANSLATION: [], EXPLANATION: []},
+                       "field_lines": {PROVERB: [], TRANSLATION: [], EXPLANATION: []},
                        "lines": [], "continued": current is None and lab != PROVERB}
             m = NUMBER.match(line) if lab == PROVERB else None
             if m:
@@ -339,6 +413,7 @@ def build_entries(lines: list[str], labels: list[str], layout: str = "proverbs")
                 line = line[m.end():]
             entries.append(current)
         current["parts"][lab].append(line)
+        current["field_lines"][lab].append(i)
         current["lines"].append(i)
         prev = lab
     out = []
@@ -347,7 +422,9 @@ def build_entries(lines: list[str], labels: list[str], layout: str = "proverbs")
         parts = e.pop("parts")
         e["proverb"] = _join(parts[PROVERB])
         e["translation"] = _join(parts[TRANSLATION])
-        e["explanation"] = _drop_outer_brackets(_join(parts[EXPLANATION]))
+        joined = _join(parts[EXPLANATION])
+        e["explanation"] = _drop_outer_brackets(joined)
+        e["wrap"] = _bracket_wrap(joined)
         e["missing"] = [] if e["continued"] else [f for f in required if not e[f]]
         e["out_of_order"] = False
         if e["number"].isdigit():

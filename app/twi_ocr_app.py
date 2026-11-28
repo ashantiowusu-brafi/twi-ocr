@@ -24,6 +24,7 @@ import base64
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -290,6 +291,73 @@ def load_corrector():
 
 # --- The bridge the window calls ---------------------------------------------
 
+# --- Word fixes the user taught (fooks -> looks), used on other pages and in later readings.
+TAUGHT_FILE = SETTINGS_DIR / "taught_fixes.json"
+WORDLIKE = re.compile(r"^([^\w]*)(.*?)([^\w]*)$")
+
+
+def load_taught() -> dict:
+    try:
+        return json.loads(TAUGHT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_taught(data: dict) -> None:
+    TAUGHT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    TAUGHT_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def word_changes(old: str, new: str, known: set[str]) -> list[dict]:
+    """Single-word corrections in an edit that look like misreadings: the old word is not a real
+    word (English or Twi) and resembles the new one. Rewording is not learned."""
+    import difflib
+    a, b = old.split(), new.split()
+    out = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op != "replace" or i2 - i1 != j2 - j1 or i2 - i1 > 3:
+            continue
+        for x, y in zip(a[i1:i2], b[j1:j2]):
+            cx, cy = WORDLIKE.match(x).group(2), WORDLIKE.match(y).group(2)
+            if not cx or not cy or cx == cy or len(cx) < 2:
+                continue
+            if cx.lower() in known:
+                continue
+            if difflib.SequenceMatcher(None, cx.lower(), cy.lower()).ratio() < 0.5:
+                continue
+            if {"old": cx, "new": cy} not in out:
+                out.append({"old": cx, "new": cy})
+    return out
+
+
+def apply_word_fixes(text: str, fixes: list[dict], pairs: dict[str, str]) -> tuple[str, list[dict], int]:
+    """Replace whole-word misreadings; shift the page's existing fixes; add one fix per change."""
+    if not pairs:
+        return text, fixes, 0
+    words = sorted(pairs, key=len, reverse=True)
+    pattern = re.compile(r"(?<![\w’'])(" + "|".join(re.escape(w) for w in words) + r")(?![\w’'])")
+    out, added, last, delta, spans = [], [], 0, 0, []
+    for m in pattern.finditer(text):
+        new = pairs[m.group(1)]
+        out.append(text[last:m.start()])
+        start = m.start() + delta
+        out.append(new)
+        added.append({"start": start, "end": start + len(new), "old": m.group(1), "new": new, "kind": "fix",
+                      "why": "A fix you taught the app (Teach the app)."})
+        spans.append((m.start(), m.end(), len(new) - (m.end() - m.start())))
+        delta += len(new) - (m.end() - m.start())
+        last = m.end()
+    if not added:
+        return text, fixes, 0
+    out.append(text[last:])
+
+    def shift(pos: int) -> int:
+        return pos + sum(d for s0, e0, d in spans if e0 <= pos)
+    moved = [{**f, "start": shift(f["start"]), "end": shift(f["end"])} for f in fixes
+             if not any(s0 < f["end"] and f["start"] < e0 for s0, e0, _ in spans)]
+    return "".join(out), sorted(moved + added, key=lambda f: f["start"]), len(added)
+
+
 class Api:
     """Methods the page's JavaScript calls as window.pywebview.api.<name>()."""
 
@@ -461,6 +529,9 @@ class Api:
         fixes: list[dict] = []
         if correct:
             text, fixes = correct(text)
+        taught = load_taught().get(settings["model"], {})
+        if taught:
+            text, fixes, _ = apply_word_fixes(text, fixes, taught)
         if old_style:
             text = orthography.cleanup_ocr(text)
         return {
@@ -562,7 +633,7 @@ class Api:
         page = self._pages[i]
         lines = structure.page_lines(page["text"])
         labels = sorter.label(lines)
-        mine = page.get("sorted", {})
+        mine = {**page.get("pinned", {}), **page.get("sorted", {})}   # Edited lines keep their place.
         labels = [mine.get(line, lab) for line, lab in zip(lines, labels)]
         return lines, labels, structure.build_entries(lines, labels, sorter.layout)
 
@@ -580,6 +651,82 @@ class Api:
         return {"layout": sorter.layout, "lines": lines, "labels": labels, "entries": entries,
                 "order": spec["labels"], "names": spec["names"],
                 "sorted_here": bool(self._pages[index].get("sorted")), "taught": sorter.taught_pages}
+
+    def edit_entry(self, index: int, k: int, field: str, text: str) -> dict:
+        """Change one part of an entry; the page text changes with it (as on the Text tab)."""
+        sorter = self._sorter()
+        if sorter is None or not 0 <= index < len(self._pages) or field not in structure.LAYOUTS[sorter.layout]["required"]:
+            return {"layout": "plain"}
+        page = self._pages[index]
+        lines, labels, entries = self._page_entries(index)
+        if not 0 <= k < len(entries):
+            return self.entries(index)
+        # Keep every line where it is now sorted, so the edit cannot move the lines around it.
+        page["pinned"] = dict(zip(lines, labels))
+        old_value = entries[k][field]
+        page["text"], new_line = structure.rewrite_field(page["text"], entries[k], field, text)
+        if new_line:
+            page["pinned"][new_line] = field
+        result = self.entries(index)
+        result["text"] = page["text"]
+        result["learn"] = word_changes(old_value, text, sorter.english | sorter.twi)
+        return result
+
+    def move_line(self, index: int, frm: int, to: int, labels: list[str]) -> dict:
+        """Move a line to another place on the page (Sort lines); lines keep the kind shown."""
+        sorter = self._sorter()
+        if sorter is None or not 0 <= index < len(self._pages):
+            return {"layout": "plain"}
+        page = self._pages[index]
+        lines = structure.page_lines(page["text"])
+        labels = [lab if lab in sorter.labels else structure.OTHER for lab in labels][:len(lines)]
+        page["text"] = structure.move_line(page["text"], frm, to)
+        # Each line keeps its kind wherever it goes (labels arrive in the new order).
+        page["pinned"] = dict(zip(structure.page_lines(page["text"]), labels))
+        result = self.entries(index)
+        result["text"] = page["text"]
+        return result
+
+    def teach_edit(self, index: int, pairs: list[dict], labels: list[str] | None = None) -> dict:
+        """Learn from corrections made in Entries: the page's sorting, and the word fixes
+        (used in later readings). Says where else the same misreadings are."""
+        sorter = self._sorter()
+        if sorter is None or not 0 <= index < len(self._pages):
+            return {"layout": "plain"}
+        page = self._pages[index]
+        lines, shown, _ = self._page_entries(index)
+        if labels and len(labels) == len(lines):       # The kinds shown in Sort lines, changed or not.
+            shown = [lab if lab in sorter.labels else structure.OTHER for lab in labels]
+        labels = shown
+        page["sorted"] = dict(zip(lines, labels))
+        sorter.teach(f"{self._source_name}#{page.get('seq', index + 1)}", lines, labels)
+        model = self._settings.get("model", "twi")
+        taught = load_taught()
+        mine = taught.setdefault(model, {})
+        for p in pairs:
+            mine[p["old"]] = p["new"]
+        save_taught(taught)
+        elsewhere = []
+        for p in pairs:
+            pat = re.compile(r"(?<![\w’'])" + re.escape(p["old"]) + r"(?![\w’'])")
+            hits = [(i, len(pat.findall(pg["text"]))) for i, pg in enumerate(self._pages) if i != index]
+            hits = [h for h in hits if h[1]]
+            if hits:
+                elsewhere.append({**p, "count": sum(n for _, n in hits), "pages": len(hits)})
+        result = self.entries(index)
+        result["elsewhere"] = elsewhere
+        return result
+
+    def fix_everywhere(self, pairs: list[dict]) -> dict:
+        """Apply taught word fixes to every page read; each change goes in that page's Fixes list."""
+        fixes = {p["old"]: p["new"] for p in pairs}
+        changed = pages = 0
+        for pg in self._pages:
+            pg["text"], pg["fixes"], n = apply_word_fixes(pg["text"], pg.get("fixes", []), fixes)
+            if n:
+                changed += n
+                pages += 1
+        return {"changed": changed, "pages": pages}
 
     def preview_entries(self, index: int, labels: list[str]) -> list[dict]:
         """The entries a re-sorting would give, before it is taught."""
@@ -608,6 +755,9 @@ class Api:
             sorter.forget()
         for page in self._pages:
             page.pop("sorted", None)
+        taught = load_taught()
+        taught.pop(self._settings.get("model", "twi"), None)
+        save_taught(taught)
         return {"ok": True}
 
     def _save_entries(self, out: Path, name: str, start: int) -> str:

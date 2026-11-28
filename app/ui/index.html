@@ -77,7 +77,11 @@ button:disabled { cursor: default; opacity: 0.5; }
 #name-pop input { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 #name-pop .example { font-size: 13px; color: var(--soft); line-height: 1.5; }
 #name-pop code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--ink); }
-#fix-pop { position: absolute; top: calc(100% - 4px); right: 20px; z-index: 5; width: 460px; max-height: 380px;
+.pane-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#fix-head { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; margin: -12px -14px 2px; padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid #F0F0F2; background: #FAFAFB; border-radius: 10px 10px 0 0; position: sticky; top: -12px; z-index: 1; }
+#fix-close { width: 28px; padding: 0; font-size: 16px; }
+#fix-pop { position: fixed; top: 130px; left: 24px; z-index: 5; width: 460px; max-height: 380px;
   overflow: auto; background: #FFFFFF; border: 1px solid #D4D4DA; border-radius: 10px; padding: 12px 14px;
   box-shadow: 0 12px 32px rgba(0,0,0,0.14); display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .fix-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #F0F0F2; }
@@ -103,6 +107,9 @@ button:disabled { cursor: default; opacity: 0.5; }
 .tabs { display: flex; gap: 4px; background: #E4E4E7; border-radius: 8px; padding: 3px; align-self: flex-start; }
 .tabs button { height: 32px; padding: 0 14px; border: none; border-radius: 6px; font-size: 14px; background: transparent; }
 .tabs button[aria-selected="true"] { background: #FFFFFF; }
+.tabs.single { background: none; padding: 0; }
+.tabs.single button { background: none; padding: 0; height: 32px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--soft); cursor: default; box-shadow: none; letter-spacing: 0.02em; }
 .chars { display: flex; flex-direction: column; gap: 4px; }
 .chars-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .chars-label { font-size: 12px; color: var(--soft); width: 46px; }
@@ -128,11 +135,16 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
 #entries { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .entries-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .ent-note { color: var(--soft); margin-right: auto; }
+.learn-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 7px 10px;
+  border-radius: 7px; background: #EFF6FF; border: 1px solid #BFDBFE; }
+.learn-bar span { margin-right: auto; }
+.sort-line.anchor .sort-picks { box-shadow: 0 0 0 2px #BFDBFE; border-radius: 6px; }
+.sort-picks button { user-select: none; }
 .seg { display: inline-flex; background: #E4E4E7; border-radius: 7px; padding: 2px; }
 .seg button { height: 28px; padding: 0 12px; border: none; border-radius: 5px; background: transparent; font-size: 13px; }
 .seg button[aria-pressed="true"] { background: #FFFFFF; }
 .entries-body { flex: 1; min-height: 0; overflow: auto; border: 1px solid #D4D4DA; border-radius: 6px; background: #FFFFFF; }
-.entry { padding: 10px 12px 10px 10px; border-bottom: 1px solid #ECECEF; display: grid; grid-template-columns: 44px 1fr; column-gap: 6px; cursor: pointer; }
+.entry { padding: 10px 12px 10px 10px; border-bottom: 1px solid #ECECEF; display: grid; grid-template-columns: 44px 1fr; column-gap: 6px; }
 .entry:hover { background: #FAFAFB; }
 .entry.check { box-shadow: inset 3px 0 0 #F59E0B; }
 .entry .num { color: var(--soft); font-size: 13px; padding-top: 3px; }
@@ -140,7 +152,14 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
 .entry .ef .dot { flex: none; position: relative; top: -1px; }
 .entry .ef.twi { font-family: "Charis Twi", "Charis SIL", "Noto Serif", serif; font-size: 16.5px; margin-top: 0; }
 .entry .ef.explanation { color: #3F3F46; }
-.entry .ef.empty { color: #B45309; font-size: 12.5px; }
+.entry .ef textarea { flex: 1; min-width: 0; font: inherit; color: inherit; line-height: inherit; resize: none; overflow: hidden;
+  border: 1px solid transparent; border-radius: 5px; padding: 2px 5px; margin: -3px 0 -3px -6px; background: transparent; }
+.entry .ef textarea:hover { border-color: #E4E4E7; }
+.entry .ef textarea:focus { outline: none; border-color: var(--blue); background: #FFFFFF; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+.entry .ef textarea::placeholder { color: #B45309; font-size: 12.5px; }
+.entry .ef textarea[readonly] { cursor: default; }
+.entry .num { cursor: pointer; }
+.entry .num:hover { color: var(--blue); }
 .entry .flag { grid-column: 2; font-size: 12px; color: #B45309; margin-top: 4px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
 .lab-proverb { --c: #B45309; --bg: #FEF3C7; }
@@ -151,6 +170,13 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
 .sort-line { display: flex; align-items: flex-start; gap: 8px; padding: 4px 8px; border-bottom: 1px solid #F1F1F3; }
 .sort-line:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
 .sort-line.changed .sort-text { text-decoration: underline dotted #A1A1AA; text-underline-offset: 3px; }
+.sort-line .grip { flex: none; cursor: grab; color: #A1A1AA; letter-spacing: -2px; padding: 3px 2px 0; user-select: none; }
+.sort-line .grip:hover { color: var(--blue); }
+.sort-line.dragging { opacity: 0.45; }
+.sort-line.drop-before { box-shadow: inset 0 3px 0 var(--blue); }
+.sort-line.drop-after { box-shadow: inset 0 -3px 0 var(--blue); }
+.sort-line.selected { background: #EFF6FF; outline: 2px solid #93C5FD; outline-offset: -2px; }
+.sort-line .sort-text { cursor: pointer; }
 .sort-picks { display: inline-flex; gap: 2px; flex: none; padding-top: 2px; }
 .sort-picks button { width: 24px; height: 22px; padding: 0; border: 1px solid #E4E4E7; border-radius: 5px; background: #FFFFFF;
   font-size: 11px; font-weight: 700; color: #A1A1AA; }
@@ -314,17 +340,10 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
     </div>
     <div style="display: flex; gap: 8px; align-items: center">
       <span id="saved" style="font-size: 13px"></span>
-      <button class="btn small hidden" id="fix-btn" title="Changes the word fixes made on this page: review or undo them">Fixes: <span id="fix-count" style="font-weight: 600"></span></button>
       <button class="btn small" id="name-btn" title="Choose the file name and numbering">Files: <span id="name-short" style="font-weight: 600"></span></button>
       <button class="btn small" id="copy-btn">Copy</button>
       <button class="btn small" id="save-page-btn">Save page</button>
       <button class="primary small" id="save-all-btn" style="height: 36px; padding: 0 16px; font-size: 14px">Save all pages</button>
-    </div>
-    <div id="fix-pop" class="hidden" role="dialog" aria-label="Fixes on this page">
-      <div style="font-weight: 600">Fixes on this page</div>
-      <div style="font-size: 12px; color: var(--soft)">Made by "Fix common misreadings": l → i in Twi words, and clear mistakes in English lines. Items marked "check" were not changed.</div>
-      <div id="fix-list"></div>
-      <div id="fix-note" style="font-size: 12px; color: #B45309"></div>
     </div>
     <div id="name-pop" class="hidden" role="dialog" aria-label="File names">
       <div style="font-weight: 600">File names</div>
@@ -350,10 +369,23 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
       <div style="font-size: 12px; color: var(--soft)" id="zoom-hint">Pinch or hold ⌘ and scroll to zoom; drag to move around the page.</div>
     </div>
     <div class="pane">
-      <div class="tabs" role="tablist" id="tabs">
-        <button role="tab" data-tab="text" aria-selected="true" id="tab-text">Text</button>
-        <button role="tab" data-tab="modern" aria-selected="false" id="tab-modern">Modern spelling</button>
-        <button role="tab" data-tab="entries" aria-selected="false" id="tab-entries" class="hidden">Entries</button>
+      <div class="pane-head">
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" data-tab="text" aria-selected="true" id="tab-text">Text</button>
+          <button role="tab" data-tab="modern" aria-selected="false" id="tab-modern">Modern spelling</button>
+          <button role="tab" data-tab="entries" aria-selected="false" id="tab-entries" class="hidden">Entries</button>
+        </div>
+        <button class="btn small" id="fix-btn" title="The word fixes made on this page: review or undo them">Fixes: <span id="fix-count" style="font-weight: 600"></span></button>
+        <div id="fix-pop" class="hidden" role="dialog" aria-label="Fixes on this page">
+      <div id="fix-head" title="Drag to move this window">
+        <span aria-hidden="true" style="color: #A1A1AA; letter-spacing: -2px">⋮⋮</span>
+        <span style="font-weight: 600; flex: 1">Fixes on this page</span>
+        <button class="btn small" id="fix-close" aria-label="Close" title="Close (Esc)">×</button>
+      </div>
+      <div style="font-size: 12px; color: var(--soft)">Made by "Fix common misreadings": l → i in Twi words, and clear mistakes in English lines. Items marked "check" were not changed.</div>
+      <div id="fix-list"></div>
+      <div id="fix-note" style="font-size: 12px; color: #B45309"></div>
+    </div>
       </div>
       <div class="chars" id="chars" aria-label="Special characters"></div>
       <div class="find hidden" id="find" role="search">
@@ -378,6 +410,12 @@ textarea { flex: 1; min-height: 0; resize: none; border: 1px solid #D4D4DA; bord
           <button class="primary small hidden" id="ent-teach" style="height: 30px; padding: 0 12px; font-size: 13px">Teach the app</button>
         </div>
         <div class="entries-bar" id="ent-legend" style="color: var(--muted)"></div>
+        <div class="learn-bar hidden" id="ent-learn" role="status">
+          <span id="ent-learn-text"></span>
+          <button class="primary small" id="ent-learn-teach" style="height: 28px; padding: 0 12px; font-size: 13px">Teach the app</button>
+          <button class="btn small" id="ent-learn-fix">Fix them too</button>
+          <button class="btn small" id="ent-learn-close">Not now</button>
+        </div>
         <div class="entries-body" id="ent-body"></div>
         <div style="font-size: 12px; color: var(--soft)" id="ent-hint"></div>
       </div>
@@ -492,7 +530,7 @@ window.onDone = (count, source, label, model, fixed, oldStyle, note, seconds) =>
   $("#res-spelling").textContent = label; $("#res-spelling").classList.toggle("basel", oldStyle);
   $("#tab-text").textContent = oldStyle ? "As printed (1879)" : "Text";
   $("#tab-modern").classList.toggle("hidden", !oldStyle);
-  $("#tab-entries").classList.toggle("hidden", (state.settings.layout || "plain") === "plain");
+  setTextTab();
   const took = seconds >= 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds} s`;
   $("#st-model").textContent = `Model: ${model}` + (seconds !== undefined ? ` · read in ${took} (${(seconds / count).toFixed(1)} s a page)` : "");
   $("#st-fix").textContent = oldStyle ? "Clean-up: on" : `Word fixes: ${fixed ? "on" : "off"}`;
@@ -504,6 +542,7 @@ window.onDone = (count, source, label, model, fixed, oldStyle, note, seconds) =>
 };
 
 async function showResults(index) {
+  clearSpot();
   state.index = index; state.tab = "text";
   state.page = await api.page(index);
   $("#main").classList.add("hidden"); $("#results").classList.remove("hidden");
@@ -514,7 +553,18 @@ async function showResults(index) {
   $("#prev-btn").disabled = index === 0; $("#next-btn").disabled = index >= state.count - 1;
   showNames();
   $("#saved").textContent = state.page.error ? "Tesseract could not read this page; type the text in." : "";
-  showTab("text");
+  markSingleTab();
+  showTab($("#tab-text").dataset.tab);
+}
+// For a book with a layout (Proverbs), the "Text" tab is the Entries view.
+function setTextTab() {
+  const entries = (state.settings.layout || "plain") !== "plain";
+  $("#tab-text").dataset.tab = entries ? "entries" : "text";
+  $("#tab-entries").classList.add("hidden");
+}
+function markSingleTab() {   // One tab only: show it as a heading, like SCANNED PAGE.
+  const shown = [...document.querySelectorAll("#tabs button")].filter((b) => !b.classList.contains("hidden"));
+  $("#tabs").classList.toggle("single", shown.length === 1);
 }
 
 // ---- Zoom and pan on the scan. zoom 1 = the page fits the pane's width.
@@ -535,9 +585,14 @@ function showTab(tab) {
   state.tab = tab;
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   const entries = tab === "entries";
-  [".text-wrap", "#chars", "#text-hint"].forEach((q) => $(q).classList.toggle("hidden", entries));
+  [".text-wrap", "#text-hint"].forEach((q) => $(q).classList.toggle("hidden", entries));
   $("#entries").classList.toggle("hidden", !entries);
-  if (entries) { closeFind(); $("#fix-pop").classList.add("hidden"); loadEntries(); return; }
+  if (entries) {
+    closeFind(); clearSpot();
+    $("#text").value = state.page.text || "";
+    showChars(state.oldStyle ? "basel1879" : "modern"); renderFixes(); loadEntries();
+    return;
+  }
   $("#text").value = state.page[tab] || "";
   showChars(state.oldStyle && tab === "text" ? "basel1879" : "modern");
   runFind();
@@ -592,8 +647,17 @@ function showHint(msg) {
   const h = $("#chars-hint"); if (!h) return;
   h.textContent = msg; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.textContent = ""; }, 3500);
 }
+// The palette types into the entry field being edited, or else the page text.
+function editBox() {
+  return state.tab === "entries" && ent.box && document.body.contains(ent.box) ? ent.box : $("#text");
+}
+function typed(ta) {
+  if (ta.id === "text") { if (state.page) state.page[state.tab] = ta.value; state.dirty = true; runFind(true); }
+  else ta.dispatchEvent(new Event("input"));
+  $("#saved").textContent = "";
+}
 function applyMark(mark) {
-  const ta = $("#text"), pos = ta.selectionEnd;
+  const ta = editBox(), pos = ta.selectionEnd;
   const before = ta.value.slice(0, pos), after = ta.value.slice(pos);
   const found = before.match(/\p{L}\p{M}*$/u);
   if (!found) { ta.focus(); showHint("Put the cursor just after a letter first."); return; }
@@ -613,19 +677,15 @@ function applyMark(mark) {
   const start = before.slice(0, before.length - found[0].length) + letter;
   ta.value = start + after;
   ta.focus(); ta.selectionStart = ta.selectionEnd = start.length;
-  if (state.page) state.page[state.tab] = ta.value;
-  state.dirty = true; runFind(true);
-  $("#saved").textContent = ""; showHint("");
+  typed(ta); showHint("");
 }
 function insertText(chars) {
-  const ta = $("#text");
+  const ta = editBox();
   const start = ta.selectionStart, end = ta.selectionEnd;
   const before = (ta.value.slice(0, start) + chars).normalize("NFC");
   ta.value = before + ta.value.slice(end);
   ta.focus(); ta.selectionStart = ta.selectionEnd = before.length;
-  if (state.page) state.page[state.tab] = ta.value;
-  state.dirty = true; runFind(true);
-  $("#saved").textContent = "";
+  typed(ta);
 }
 
 // ---- Find in the text box (⌘F / Ctrl+F). Not case-sensitive; marks must match (o̲ is not o).
@@ -717,8 +777,8 @@ function showNames() {
 }
 
 // ---- Fixes list: every change the word fixes made, to show or undo.
-function locateFix(f) {   // Where the fix's text is now (the user may have edited around it), or -1.
-  const t = $("#text").value, want = f.status === "undone" ? f.old : f.new;
+function locateFix(f, t = $("#text").value) {   // Where the fix's text is now (the user may have edited around it), or -1.
+  const want = f.status === "undone" ? f.old : f.new;
   if (t.slice(f.start, f.start + want.length) === want) return f.start;
   let best = -1;
   for (let i = t.indexOf(want, Math.max(0, f.start - 300)); i !== -1 && i <= f.start + 300; i = t.indexOf(want, i + 1)) {
@@ -736,11 +796,11 @@ function scrollToOffset(at) {   // Scroll the text box so position `at` is in vi
   ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
 }
 function renderFixes() {
-  const fixes = (state.page && state.tab === "text" && state.page.fixes) || [];
+  const fixes = (state.page && state.page.fixes) || [];
   const active = fixes.filter((f) => f.kind === "fix" && f.status !== "undone").length;
   const checks = fixes.filter((f) => f.kind === "check").length;
-  $("#fix-btn").classList.toggle("hidden", fixes.length === 0);
-  $("#fix-count").textContent = `${active}` + (checks ? ` · ${checks} to check` : "");
+  $("#fix-count").textContent = fixes.length ? `${active}` + (checks ? ` · ${checks} to check` : "") : "none";
+  $("#fix-btn").title = fixes.length ? "The word fixes made on this page: review or undo them" : "No word fixes on this page";
   $("#fix-list").innerHTML = fixes.map((f, i) => {
     const what = f.kind === "check" ? `Check “${escapeHtml(f.old)}”`
       : `<s>${escapeHtml(f.old)}</s> → ${escapeHtml(f.new)}`;
@@ -751,12 +811,55 @@ function renderFixes() {
   }).join("");
 }
 function showFix(i) {
+  if (state.tab === "entries") { showFixInEntries(state.page.fixes[i]); return; }
+  if (state.tab !== "text") { showTab("text"); $("#fix-pop").classList.remove("hidden"); }   // Fixes are in the page text.
   const f = state.page.fixes[i], at = locateFix(f), ta = $("#text");
   if (at < 0) { $("#fix-note").textContent = "That text has changed since; find it by hand."; return; }
   const len = (f.status === "undone" ? f.old : f.new).length;
+  $("#fix-note").textContent = "";
   scrollToOffset(at); ta.focus(); ta.setSelectionRange(at, at + len);
+  markSpot(at, len);
+}
+// Mark a fix in the text in yellow (the text box itself is see-through over this layer).
+function markSpot(at, len) {
+  if (finder.open) return;
+  const ta = $("#text"), hl = $("#text-hl"), t = ta.value;
+  hl.innerHTML = escapeHtml(t.slice(0, at)) + `<mark class="current">${escapeHtml(t.slice(at, at + len))}</mark>` + escapeHtml(t.slice(at + len)) + " ";
+  hl.style.paddingRight = `${16 + Math.max(0, ta.offsetWidth - ta.clientWidth - 2)}px`;
+  hl.scrollTop = ta.scrollTop;
+  state.spot = true;
+}
+function clearSpot() { if (state.spot && !finder.open) $("#text-hl").innerHTML = ""; state.spot = false; }
+// In the Entries view: select the fixed word in the entry that holds it.
+async function showFixInEntries(f) {
+  const want = f.status === "undone" ? f.old : f.new;
+  if (ent.view !== "table") { ent.view = "table"; renderEntries(); }
+  const re = new RegExp(`(^|[^\\p{L}])(${want.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\p{L}])`, "u");
+  for (const box of $("#ent-body").querySelectorAll("textarea")) {
+    const m = re.exec(box.value);
+    if (m) {
+      const at = m.index + m[1].length;
+      box.scrollIntoView({ block: "center" }); box.focus(); box.setSelectionRange(at, at + want.length);
+      $("#fix-note").textContent = "";
+      return;
+    }
+  }
+  $("#fix-note").textContent = `“${want}” is not in an entry; it may be on a line that is not part of one (see Sort lines).`;
+}
+async function undoFixInEntries(f) {
+  const t = state.page.text, at = locateFix(f, t);
+  if (at < 0) { $("#fix-note").textContent = "That text has changed since; change it by hand."; return; }
+  state.page.text = t.slice(0, at) + f.old + t.slice(at + f.new.length);
+  const shift = f.old.length - f.new.length;
+  state.page.fixes.forEach((g) => { if (g !== f && g.start > at) { g.start += shift; g.end += shift; } });
+  Object.assign(f, { status: "undone", start: at, end: at + f.old.length });
+  state.dirty = true; $("#saved").textContent = "";
+  await api.update_text(state.index, "text", state.page.text, state.page.fixes);
+  renderFixes(); await loadEntries();
 }
 function undoFix(i) {
+  if (state.tab === "entries") { undoFixInEntries(state.page.fixes[i]); return; }
+  if (state.tab !== "text") { showTab("text"); $("#fix-pop").classList.remove("hidden"); }
   const f = state.page.fixes[i], at = locateFix(f), ta = $("#text");
   if (at < 0) { $("#fix-note").textContent = "That text has changed since; change it by hand."; return; }
   ta.value = ta.value.slice(0, at) + f.old + ta.value.slice(at + f.new.length);
@@ -769,12 +872,13 @@ function undoFix(i) {
 
 // ---- Entries: the page sorted into proverb / translation / explanation. "Sort lines"
 // lets the user move lines between columns; "Teach the app" learns from that for the other pages.
-const ent = { view: "table", data: null, labels: [], saved: [], last: -1 };
+const ent = { view: "table", data: null, labels: [], saved: [], last: -1, selected: -1 };
 const LAB_KEYS = { proverb: "P", translation: "T", explanation: "E", other: "–" };
 function entLabel(lab) { return (ent.data && ent.data.names[lab]) || lab; }
 async function loadEntries() {
   ent.data = await api.entries(state.index);
   ent.labels = ent.data.labels.slice(); ent.saved = ent.data.labels.slice(); ent.last = -1; ent.preview = null;
+  ent.pending = []; ent.fixPairs = []; ent.selected = -1; $("#ent-learn").classList.add("hidden");
   renderEntries();
 }
 function entChanged() { return ent.labels.some((l, i) => l !== ent.saved[i]); }
@@ -784,7 +888,7 @@ function renderEntries() {
   $("#ent-table-btn").setAttribute("aria-pressed", String(ent.view === "table"));
   $("#ent-sort-btn").setAttribute("aria-pressed", String(ent.view === "sort"));
   const changed = entChanged();
-  $("#ent-teach").classList.toggle("hidden", ent.view !== "sort");
+  $("#ent-teach").classList.add("hidden");
   $("#ent-teach").disabled = !changed;
   $("#ent-reset").classList.toggle("hidden", !changed);
   $("#ent-forget").classList.toggle("hidden", ent.view !== "sort" || !d.taught);
@@ -803,42 +907,136 @@ function renderEntryTable() {
   if (!rows.length) {
     $("#ent-body").innerHTML = `<div style="padding: 16px; color: var(--soft); font-size: 14px">No entries found on this page. Use Sort lines to show the app where they are.</div>`;
   } else {
-    const field = (e, lab, cls) => e[lab]
-      ? `<div class="ef ${cls}"><span class="dot lab-${lab}" title="${escapeHtml(entLabel(lab))}"></span><span>${escapeHtml(e[lab])}</span></div>`
-      : (e.continued ? "" : `<div class="ef empty"><span class="dot lab-${lab}"></span><span>No ${escapeHtml(entLabel(lab).toLowerCase())} found</span></div>`);
-    $("#ent-body").innerHTML = rows.map((e, k) => `<div class="entry${e.missing.length || e.out_of_order ? " check" : ""}" data-row="${k}"
-        title="Click to see these lines in Sort lines">
-        <div class="num">${e.continued ? "<span title='Continued from the page before'>↑ cont.</span>" : escapeHtml(e.number)}</div>
-        <div>${field(e, "proverb", "twi")}${field(e, "translation", "translation")}${field(e, "explanation", "explanation")}</div>
+    const locked = !!ent.preview;   // Line changes not taught yet: teach or undo them first.
+    const field = (e, k, lab, cls) => (!e[lab] && e.continued) ? "" :
+      `<div class="ef ${cls}"><span class="dot lab-${lab}" title="${escapeHtml(entLabel(lab))}"></span>
+        <textarea rows="1" spellcheck="${lab === "proverb" ? "false" : "true"}" data-k="${k}" data-field="${lab}" ${locked ? "readonly" : ""}
+          aria-label="${escapeHtml(entLabel(lab))}${e.number ? " " + escapeHtml(e.number) : ""}"
+          placeholder="No ${escapeHtml(entLabel(lab).toLowerCase())} found. Type it here">${escapeHtml(e[lab])}</textarea></div>`;
+    $("#ent-body").innerHTML = rows.map((e, k) => `<div class="entry${e.missing.length || e.out_of_order ? " check" : ""}" data-row="${k}">
+        <div class="num" data-row="${k}" title="Show this entry's lines in Sort lines">${e.continued ? "↑ cont." : escapeHtml(e.number) || "–"}</div>
+        <div>${field(e, k, "proverb", "twi")}${field(e, k, "translation", "translation")}${field(e, k, "explanation", "explanation")}</div>
         ${e.out_of_order ? `<div class="flag">Number out of order — check</div>` : ""}</div>`).join("");
-    $("#ent-body").querySelectorAll(".entry").forEach((row) => row.addEventListener("click", () => {
-      const first = rows[+row.dataset.row].lines[0];
+    $("#ent-body").querySelectorAll(".entry .num").forEach((num) => num.addEventListener("click", () => {
+      const first = rows[+num.dataset.row].lines[0];
       ent.view = "sort"; renderEntries(); focusLine(first);
     }));
+    $("#ent-body").querySelectorAll("textarea").forEach((box) => {
+      box.dataset.was = box.value; grow(box);
+      box.addEventListener("input", () => grow(box));
+      box.addEventListener("focus", () => { ent.box = box; });
+      box.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); box.blur(); }
+        else if (ev.key === "Escape") { ev.stopPropagation(); box.value = box.dataset.was; grow(box); box.blur(); }
+      });
+      box.addEventListener("blur", (ev) => commitField(box, ev.relatedTarget));
+    });
   }
   const checks = rows.filter((e) => e.missing.length || e.out_of_order).length;
   $("#ent-hint").textContent = `${rows.length} entr${rows.length === 1 ? "y" : "ies"} on this page` +
-    (checks ? `, ${checks} to check.` : ".") + " Correct words on the Text tab; Save all also saves every entry as a table (CSV).";
+    (checks ? `, ${checks} to check.` : ".") + (ent.preview ? " Teach the app or undo your line changes to edit the entries." :
+    " Click a part to correct it (Return keeps it, Esc undoes); the page text changes with it. Click a number to see its lines.");
+}
+// After a correction: offer to teach the app (this page's sorting, and word fixes for other pages).
+function showLearn(message, mode = "teach") {
+  const bar = $("#ent-learn");
+  const words = ent.pending.map((p) => `“${escapeHtml(p.old)}” → “${escapeHtml(p.new)}”`).join(", ");
+  $("#ent-learn-text").innerHTML = message || (words
+    ? `You corrected ${words}. Teach the app to fix ${ent.pending.length === 1 ? "this misreading" : "these misreadings"} on other pages and in later readings, and to sort pages like this one.`
+    : "Corrected. Teach the app to sort pages like this one.");
+  $("#ent-learn-teach").classList.toggle("hidden", mode !== "teach");
+  $("#ent-learn-fix").classList.toggle("hidden", mode !== "fix");
+  $("#ent-learn-close").textContent = mode === "done" ? "Close" : "Not now";
+  bar.classList.remove("hidden");
+}
+function grow(box) { box.style.height = "auto"; box.style.height = box.scrollHeight + "px"; }
+async function commitField(box, next) {
+  if (box.readOnly || box.value === box.dataset.was) return;
+  const k = +box.dataset.k, field = box.dataset.field;
+  const nextKey = next && next.dataset && next.dataset.field ? [next.dataset.k, next.dataset.field] : null;
+  box.dataset.was = box.value;
+  const r = await api.edit_entry(state.index, k, field, box.value);
+  if (!r || !r.lines) return;
+  if (state.page) state.page.text = r.text;
+  ent.data = r; ent.labels = r.labels.slice(); ent.saved = r.labels.slice(); ent.preview = null;
+  state.dirty = true; $("#saved").textContent = "";
+  for (const p of r.learn || []) if (!ent.pending.some((q) => q.old === p.old)) ent.pending.push(p);
+  showLearn();
+  const scroll = $("#ent-body").scrollTop;
+  renderEntries(); $("#ent-body").scrollTop = scroll;
+  if (nextKey) {   // Tabbed or clicked into another part: carry on there.
+    const again = $(`#ent-body textarea[data-k="${nextKey[0]}"][data-field="${nextKey[1]}"]`);
+    if (again) again.focus();
+  }
 }
 function renderSortLines() {
   const d = ent.data;
-  $("#ent-body").innerHTML = d.lines.map((line, i) => `<div class="sort-line lab-${ent.labels[i]}${ent.labels[i] !== ent.saved[i] ? " changed" : ""}" tabindex="0" data-line="${i}">
+  $("#ent-body").innerHTML = d.lines.map((line, i) => `<div class="sort-line lab-${ent.labels[i]}${ent.labels[i] !== ent.saved[i] ? " changed" : ""}${i === ent.selected ? " selected" : ""}" tabindex="0" data-line="${i}">
+      <span class="grip" title="Drag to move this line" aria-hidden="true">⋮⋮</span>
       <span class="sort-picks">${d.order.map((l) => `<button class="lab-${l}${ent.labels[i] === l ? " on" : ""}" data-set="${l}" tabindex="-1"
         title="${escapeHtml(entLabel(l))} (${LAB_KEYS[l]})" aria-label="${escapeHtml(entLabel(l))}">${LAB_KEYS[l]}</button>`).join("")}</span>
-      <span class="sort-text">${escapeHtml(line)}</span></div>`).join("");
+      <span class="sort-text" title="Click to pick this line; Shift-click another line to move it there">${escapeHtml(line)}</span></div>`).join("");
   $("#ent-body").querySelectorAll(".sort-line").forEach((row) => {
-    row.querySelectorAll("button[data-set]").forEach((b) => b.addEventListener("click", (e) => {
-      setLabel(+row.dataset.line, b.dataset.set, e.shiftKey); }));
+    const i = +row.dataset.line;
+    row.querySelectorAll("button[data-set]").forEach((b) => b.addEventListener("click", () => setLabel(i, b.dataset.set)));
+    row.querySelector(".sort-text").addEventListener("click", (e) => {
+      if (e.shiftKey && ent.selected >= 0 && ent.selected !== i) { moveLine(ent.selected, i); return; }
+      ent.selected = ent.selected === i ? -1 : i;
+      $("#ent-body").querySelectorAll(".sort-line").forEach((r) => r.classList.toggle("selected", +r.dataset.line === ent.selected));
+      showSortHint();
+    });
+    row.querySelector(".grip").addEventListener("mousedown", (e) => startDrag(e, row));
   });
-  $("#ent-hint").textContent = "Click P, T, E or – to move a line (Shift-click to set every line up to the last one you set). " +
-    "Keys: ↑ ↓ to move, P T E or X to set. Then press Teach the app.";
+  showSortHint();
 }
-function setLabel(i, lab, range) {
-  const from = range && ent.last >= 0 ? Math.min(ent.last, i) : i, to = range && ent.last >= 0 ? Math.max(ent.last, i) : i;
-  for (let k = from; k <= to; k++) ent.labels[k] = lab;
-  ent.last = i;
+function showSortHint() {
+  $("#ent-hint").textContent = ent.selected >= 0
+    ? "Now Shift-click the line where it should go (or press Alt+↑ / Alt+↓). Click it again to let go."
+    : "To move a line: drag it by ⋮⋮, or click it and then Shift-click where it should go. " +
+      "To change what a line is, click P (proverb), T (translation), E (explanation) or – (not part of an entry).";
+}
+async function moveLine(from, to) {
+  if (from === to || to < 0 || to >= ent.labels.length) return;
+  const labels = ent.labels.slice();
+  labels.splice(to, 0, labels.splice(from, 1)[0]);
+  const r = await api.move_line(state.index, from, to, labels);
+  if (!r || !r.lines) return;
+  if (state.page) state.page.text = r.text;
+  ent.data = r; ent.labels = r.labels.slice(); ent.saved = r.labels.slice(); ent.preview = null; ent.selected = to;
+  state.dirty = true; $("#saved").textContent = "";
+  const scroll = $("#ent-body").scrollTop;
+  renderEntries(); $("#ent-body").scrollTop = scroll; focusLine(to, false);
+  showLearn("Line moved. Teach the app to sort pages like this one.");
+}
+// Drag a line by its ⋮⋮ handle; a blue line shows where it will go.
+function startDrag(e, row) {
+  e.preventDefault();
+  const from = +row.dataset.line, body = $("#ent-body");
+  row.classList.add("dragging");
+  let to = from;
+  const mark = (ev) => {
+    const r = body.getBoundingClientRect();
+    if (ev.clientY > r.bottom - 24) body.scrollTop += 14; else if (ev.clientY < r.top + 24) body.scrollTop -= 14;
+    body.querySelectorAll(".drop-before, .drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after"));
+    const over = document.elementFromPoint(r.left + 40, Math.min(Math.max(ev.clientY, r.top + 2), r.bottom - 2))?.closest(".sort-line");
+    if (!over) return;
+    const k = +over.dataset.line, box = over.getBoundingClientRect(), below = ev.clientY > box.top + box.height / 2;
+    over.classList.add(below ? "drop-after" : "drop-before");
+    to = below ? (k >= from ? k : k + 1) : (k > from ? k - 1 : k);
+  };
+  const drop = () => {
+    document.removeEventListener("mousemove", mark); document.removeEventListener("mouseup", drop);
+    row.classList.remove("dragging");
+    body.querySelectorAll(".drop-before, .drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after"));
+    if (to !== from) moveLine(from, to);
+  };
+  document.addEventListener("mousemove", mark); document.addEventListener("mouseup", drop);
+}
+function setLabel(i, lab) {
+  ent.labels[i] = lab;
   const scroll = $("#ent-body").scrollTop;
   renderEntries(); $("#ent-body").scrollTop = scroll; focusLine(i, false);
+  if (entChanged()) showLearn("Changed. Teach the app to sort pages like this one, or Undo changes.");
 }
 function focusLine(i, scroll = true) {
   const row = $(`#ent-body .sort-line[data-line="${i}"]`);
@@ -912,7 +1110,8 @@ window.addEventListener("pywebviewready", async () => {
   // Book layout and Entries
   $("#layout").addEventListener("change", async (e) => {
     await api.set_layout(e.target.value); state.settings.layout = e.target.value;
-    $("#tab-entries").classList.toggle("hidden", e.target.value === "plain");
+    setTextTab();
+    if (state.count && !$("#results").classList.contains("hidden")) { await keepEdits(); showTab($("#tab-text").dataset.tab); }
   });
   $("#ent-table-btn").addEventListener("click", async () => {
     ent.view = "table";
@@ -934,14 +1133,35 @@ window.addEventListener("pywebviewready", async () => {
     renderEntries();
     $("#ent-note").textContent = `Learned. The app now sorts the other pages with this in mind (${ent.data.taught} page${ent.data.taught === 1 ? "" : "s"} taught).`;
   });
+  $("#ent-learn-close").addEventListener("click", () => { $("#ent-learn").classList.add("hidden"); ent.pending = []; });
+  $("#ent-learn-teach").addEventListener("click", async () => {
+    const pairs = ent.pending.slice();
+    const r = await api.teach_edit(state.index, pairs, ent.labels);
+    ent.data = r; ent.labels = r.labels.slice(); ent.saved = r.labels.slice(); ent.pending = [];
+    renderEntries();
+    const more = r.elsewhere || [];
+    if (more.length) {
+      ent.fixPairs = more.map((p) => ({ old: p.old, new: p.new }));
+      const where = more.map((p) => `“${escapeHtml(p.old)}” is on ${p.pages} other page${p.pages === 1 ? "" : "s"} (${p.count} time${p.count === 1 ? "" : "s"})`).join("; ");
+      showLearn(`Learned. ${where}.`, "fix");
+    } else {
+      showLearn(pairs.length ? "Learned. The app will fix this in later readings and sort pages like this one." :
+        "Learned. The app will sort pages like this one.", "done");
+    }
+  });
+  $("#ent-learn-fix").addEventListener("click", async () => {
+    const r = await api.fix_everywhere(ent.fixPairs);
+    showLearn(`Fixed ${r.changed} more on ${r.pages} page${r.pages === 1 ? "" : "s"}. Each one is in that page's Fixes list, where you can undo it.`, "done");
+  });
   $("#ent-body").addEventListener("keydown", (e) => {
     const row = e.target.closest && e.target.closest(".sort-line");
     if (!row || ent.view !== "sort") return;
     const i = +row.dataset.line, keys = { p: "proverb", t: "translation", e: "explanation", x: "other", "-": "other" };
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); focusLine(Math.max(0, Math.min(ent.labels.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
-    } else if (keys[e.key.toLowerCase()] && !e.metaKey && !e.ctrlKey) {
-      e.preventDefault(); setLabel(i, keys[e.key.toLowerCase()], e.shiftKey);
+    const dir = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (dir && e.altKey) { e.preventDefault(); moveLine(i, i + dir); }          // Alt+↑ / Alt+↓ moves the line.
+    else if (dir) { e.preventDefault(); focusLine(Math.max(0, Math.min(ent.labels.length - 1, i + dir))); }
+    else if (keys[e.key.toLowerCase()] && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault(); setLabel(i, keys[e.key.toLowerCase()]);
       focusLine(Math.min(ent.labels.length - 1, i + 1));
     }
   });
@@ -997,14 +1217,37 @@ window.addEventListener("pywebviewready", async () => {
   }
   $("#name-done").addEventListener("click", () => pop.classList.add("hidden"));
   const fixPop = $("#fix-pop");
-  $("#fix-btn").addEventListener("click", () => { $("#fix-note").textContent = ""; fixPop.classList.toggle("hidden"); });
+  $("#fix-btn").addEventListener("click", () => {
+    $("#fix-note").textContent = "";
+    if (fixPop.classList.toggle("hidden")) clearSpot();
+  });
   $("#fix-list").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.show) showFix(+b.dataset.show); else if (b.dataset.undo) undoFix(+b.dataset.undo);
   });
   fixPop.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });   // keep the text selection
-  document.addEventListener("mousedown", (e) => {
-    if (!fixPop.classList.contains("hidden") && !fixPop.contains(e.target) && !$("#fix-btn").contains(e.target)) fixPop.classList.add("hidden");
+  // The window stays open while you work on the text; drag it by its title bar.
+  const closeFixes = () => { fixPop.classList.add("hidden"); clearSpot(); };
+  $("#fix-close").addEventListener("click", closeFixes);
+  fixPop.addEventListener("keydown", (e) => { if (e.key === "Escape") closeFixes(); });
+  try {
+    const at = JSON.parse(localStorage.getItem("fixPopAt") || "null");
+    if (at) { fixPop.style.left = at[0] + "px"; fixPop.style.top = at[1] + "px"; }
+  } catch (err) { /* no saved place */ }
+  $("#fix-head").addEventListener("mousedown", (e) => {
+    if (e.target.closest("button")) return;
+    e.preventDefault();
+    const box = fixPop.getBoundingClientRect(), dx = e.clientX - box.left, dy = e.clientY - box.top;
+    const move = (ev) => {
+      const x = Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 120);
+      const y = Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 40);
+      fixPop.style.left = x + "px"; fixPop.style.top = y + "px";
+    };
+    const up = () => {
+      document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+      try { localStorage.setItem("fixPopAt", JSON.stringify([parseInt(fixPop.style.left), parseInt(fixPop.style.top)])); } catch (err) { /* fine */ }
+    };
+    document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
   });
   pop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Escape") pop.classList.add("hidden"); });
   document.addEventListener("mousedown", (e) => {
@@ -1043,7 +1286,7 @@ window.addEventListener("pywebviewready", async () => {
   $("#find-next").addEventListener("click", () => stepFind(1));
   $("#find-prev").addEventListener("click", () => stepFind(-1));
   $("#find-close").addEventListener("click", closeFind);
-  $("#text").addEventListener("input", () => runFind(true));
+  $("#text").addEventListener("input", () => { clearSpot(); runFind(true); });
   $("#text").addEventListener("scroll", () => { $("#text-hl").scrollTop = $("#text").scrollTop; });
   window.addEventListener("resize", () => { if (finder.open) drawFind(false); });
   document.addEventListener("keydown", (e) => {
