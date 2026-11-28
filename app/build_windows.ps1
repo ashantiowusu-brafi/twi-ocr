@@ -20,10 +20,27 @@ foreach ($model in "twi", "twi_1879") {
 }
 
 # Tesseract, copied without its own language files: the app brings its models.
-$Tesseract = if ($env:TESSERACT_DIR) { $env:TESSERACT_DIR } else { Join-Path $env:ProgramFiles "Tesseract-OCR" }
-if (-not (Test-Path (Join-Path $Tesseract "tesseract.exe"))) {
-    throw "Tesseract not found in $Tesseract. Install it (choco install tesseract) or set TESSERACT_DIR."
+# Where installers put it has changed over time, so look in the usual places, then search.
+$Places = @(
+    $env:TESSERACT_DIR,
+    (Join-Path $env:ProgramFiles "Tesseract-OCR"),
+    (Join-Path ${env:ProgramFiles(x86)} "Tesseract-OCR"),
+    (Join-Path $env:LOCALAPPDATA "Programs\Tesseract-OCR"),
+    "C:\tools\tesseract"
+) | Where-Object { $_ -and (Test-Path (Join-Path $_ "tesseract.exe")) }
+$Tesseract = $Places | Select-Object -First 1
+if (-not $Tesseract) {
+    # The real program, not Chocolatey's small launcher in chocolatey\bin.
+    $found = Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)}, "C:\ProgramData\chocolatey\lib", "C:\tools" `
+        -Recurse -Filter tesseract.exe -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch "chocolatey\\bin" -and (Test-Path (Join-Path $_.DirectoryName "*.dll")) } |
+        Select-Object -First 1
+    if ($found) { $Tesseract = $found.DirectoryName }
 }
+if (-not $Tesseract) {
+    throw "Tesseract not found. Install it (choco install tesseract) or set TESSERACT_DIR to its folder."
+}
+Write-Host "Tesseract found in $Tesseract"
 $Vendor = "app\build\tesseract"
 if (Test-Path $Vendor) { Remove-Item -Recurse -Force $Vendor }
 New-Item -ItemType Directory -Force $Vendor | Out-Null
